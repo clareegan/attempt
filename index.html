@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Constant to-do list</title>
+<meta name="claude:search" content="A personal to-do list that keeps every task until it is done. Add tasks for today, a later date or someday, make them repeat daily, on weekdays, weekly or monthly, and tick them off in the list or by popping today's bubbles. Unfinished tasks carry over to the next day. Pink page with round bubbles. Also: task list, checklist, habit tracker, recurring chores, reminders.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/gabarito@5.2.6/index.css">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffb5d6,#3b0a25);--ink:light-dark(#470b29,#ffd9ea);
+  --sheet:light-dark(#fff,#561539);--line:light-dark(#f3cfe0,#7a2b57);
+  --soft:light-dark(#7d3a5c,#eba9c8);--pop:light-dark(#ff5533,#ff7352);
+  --bubble:light-dark(#ffe1ee,#6b1f49)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.45 "Gabarito Variable",Gabarito,"Trebuchet MS",sans-serif;overflow-x:clip}
+h1,h2,p,ul{margin:0;padding:0}
+button,input,select{font:inherit;font-size:16px;color:inherit;min-height:44px;border-radius:22px}
+button{cursor:pointer;border:0;background:none;padding:0 16px}
+input,select{width:100%;border:2px solid var(--line);background:var(--sheet);padding:0 14px}
+:focus-visible{outline:3px solid var(--pop);outline-offset:2px}
+.main{background:var(--ink);color:var(--bg);font-weight:700}
+.main:disabled{opacity:.5;cursor:default}
+
+main{max-width:1240px;margin:auto;padding:clamp(20px,4vw,48px) max(16px,4vw)}
+h1{font-size:clamp(34px,6vw,50px);line-height:1.05;font-weight:800;letter-spacing:-.02em}
+#left{font-size:19px;margin-top:8px}
+#field{position:relative;height:clamp(190px,34vh,300px);margin:20px 0}
+#field button{position:absolute;left:0;top:0;padding:8px;border-radius:50%;background:var(--bubble);display:grid;place-items:center;overflow:hidden;
+  font-size:14px;line-height:1.15;font-weight:600;text-align:center;min-height:0;transition:transform .5s cubic-bezier(.3,1.5,.5,1),background .2s}
+#field button.on{background:var(--pop)}
+#field span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;width:100%;overflow-wrap:break-word}
+#field svg{width:42%;stroke:#470b29}
+#hint{position:absolute;inset:0;margin:auto;height:100%;aspect-ratio:1;border:3px dashed var(--ink);border-radius:50%;display:grid;place-content:center;text-align:center;padding:24px;font-size:19px;font-weight:600;line-height:1.2}
+
+#add{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#add>:first-child,#add .main,#date{grid-column:1/-1}
+#add input,#add select{border-color:transparent}
+#text{min-height:54px;font-size:18px;border-radius:27px;padding:0 20px}
+#text::placeholder,#find::placeholder{color:var(--soft);opacity:1}
+
+#sheet{background:var(--sheet);border-radius:32px;padding:clamp(18px,3vw,32px);margin-top:28px}
+section+section{margin-top:28px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+h2{font-size:23px;font-weight:800;line-height:1.1}
+.head button,dialog .quiet{text-decoration:underline;text-underline-offset:3px}
+ul{list-style:none}
+li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0}
+li:first-child{border-top:0}
+li .tick{width:44px;height:44px;padding:0;display:grid;place-items:center}
+.tick i{width:30px;height:30px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;transition:transform .3s cubic-bezier(.3,1.8,.5,1)}
+.tick:active i{transform:scale(.8)}
+.tick svg{width:18px;stroke:#470b29;opacity:0}
+.tick[aria-checked=true] i{background:var(--pop);border-color:var(--pop)}
+.tick[aria-checked=true] svg{opacity:1}
+li .open{text-align:start;border-radius:14px;padding:6px 8px;line-height:1.3;height:auto}
+.open b{display:block;font-weight:500;font-size:17px;overflow-wrap:anywhere}
+.open small{font-size:14px;color:var(--soft)}
+.done b{text-decoration:line-through;color:var(--soft)}
+#find{margin-bottom:14px}
+#none{color:var(--soft);font-size:19px;padding:8px 0}
+#where{font-size:14px;margin-top:16px;text-align:center}
+
+#toast{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));translate:-50% 0;width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);border-radius:26px;padding:4px 6px 4px 20px;display:flex;align-items:center;gap:6px;min-height:52px;z-index:2}
+#toast button{font-weight:800;text-decoration:underline;text-underline-offset:3px}
+dialog{border:0;border-radius:28px;background:var(--sheet);color:var(--ink);width:min(440px,calc(100% - 32px));padding:24px}
+dialog::backdrop{background:#2a0618b3}
+dialog form{display:grid;gap:14px}
+label{display:grid;gap:4px;font-size:15px;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row .quiet:first-child{margin-inline-end:auto;padding-inline:0}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(min-width:900px){
+  main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;align-items:start}
+  #side{position:sticky;top:32px}
+  #sheet{margin:0}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div id="side">
+    <h1>Constant to-do list</h1>
+    <p id="left" aria-live="polite">Getting your list</p>
+    <div id="field" aria-hidden="true"><p id="hint" hidden></p></div>
+    <form id="add" autocomplete="off">
+      <div><label class="vh" for="text">New task</label><input id="text" maxlength="300" placeholder="What needs doing?" enterkeyhint="done"></div>
+      <select id="when" aria-label="When">
+        <option value="0">Today</option><option value="1">Tomorrow</option><option value="7">In a week</option><option value="some">Someday</option><option value="pick">Pick a date</option>
+      </select>
+      <select id="rep" aria-label="Repeat">
+        <option value="">Just once</option><option value="day">Every day</option><option value="weekday">Weekdays</option><option value="week">Every week</option><option value="month">Every month</option>
+      </select>
+      <input id="date" type="date" aria-label="Date" hidden>
+      <button id="go" class="main" disabled>Add task</button>
+    </form>
+  </div>
+  <div>
+    <div id="sheet">
+      <input id="find" type="search" placeholder="Search your tasks" aria-label="Search your tasks" hidden>
+      <p id="none">Getting your list</p>
+      <section id="s-today" hidden><div class="head"><h2>Today</h2></div><ul></ul></section>
+      <section id="s-soon" hidden><div class="head"><h2>Coming up</h2></div><ul></ul></section>
+      <section id="s-some" hidden><div class="head"><h2>Someday</h2></div><ul></ul></section>
+      <section id="s-done" hidden><div class="head"><h2>Done</h2><button id="clear" type="button">Clear done</button></div><ul></ul></section>
+    </div>
+    <p id="where"></p>
+  </div>
+</main>
+<div id="toast" hidden><span id="msg" role="status"></span><button id="undo" type="button">Undo</button></div>
+<dialog id="dlg" aria-labelledby="dh">
+  <form id="edit" autocomplete="off">
+    <h2 id="dh">Edit task</h2>
+    <label>Task<input id="e-text" maxlength="300" required></label>
+    <label>Date (leave empty for someday)<input id="e-date" type="date"></label>
+    <label>Repeat<select id="e-rep"></select></label>
+    <div class="row"><button id="e-del" class="quiet" type="button">Delete task</button><button id="e-no" type="button">Cancel</button><button class="main">Save</button></div>
+  </form>
+</dialog>
+<script>
+{
+const $ = id => document.getElementById(id);
+const KEY = 'constant.tasks.v1';
+const TICK = '<svg viewBox="0 0 24 24" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5L19 7"/></svg>';
+
+/* ---------- dates: local "YYYY-MM-DD" strings ---------- */
+const str = d => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+const day = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const plus = (s, n) => { const d = day(s); d.setDate(d.getDate() + n); return str(d); };
+const now = () => str(new Date());
+const fmt = (s, o) => day(s).toLocaleDateString(undefined, o);
+const nice = s => s === plus(now(), 1) ? 'Tomorrow' : fmt(s, { weekday: 'long', day: 'numeric', month: 'short', ...(s.slice(0, 4) !== now().slice(0, 4) && { year: 'numeric' }) });
+
+/* The next date a repeating task is due, after both today and its current date. */
+function next(t) {
+  const base = t.due > now() ? t.due : now();
+  if (t.repeat === 'day') return plus(base, 1);
+  if (t.repeat === 'weekday') { let s = plus(base, 1); while ([0, 6].includes(day(s).getDay())) s = plus(s, 1); return s; }
+  if (t.repeat === 'week') { let s = t.due; while (s <= base) s = plus(s, 7); return s; }
+  const from = day(t.due), dom = t.dom || from.getDate();
+  for (let i = 1; ; i++) {
+    const y = from.getFullYear(), m = from.getMonth() + i, last = new Date(y, m + 1, 0).getDate();
+    const s = str(new Date(y, m, Math.min(dom, last)));
+    if (s > base) return s;
+  }
+}
+/* task: {text, due:''|date, repeat:''|day|weekday|week|month, dom, done:''|date ticked, prev, made}
+   A ticked repeating task shows as done until midnight, then waits for its next date. */
+function group(t) {
+  if (t.repeat ? t.done === now() : t.done) return 'done';
+  return !t.due ? 'some' : t.due <= now() ? 'today' : 'soon';
+}
+const make = (text, due, repeat) => { if (repeat && !due) due = now(); return { text, due, repeat, dom: due ? day(due).getDate() : 0 }; };
+
+/* ---------- storage: the viewer's account when hosted on claude.ai, else this browser ---------- */
+let tasks = new Map(), ready = false, store;
+const local = {
+  load() { try { tasks = new Map(Object.entries(JSON.parse(localStorage.getItem(KEY)) || {})); } catch { tasks = new Map(); } },
+  save() { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(tasks))); } catch { toast('This browser is blocking saving, so changes will be lost when you close the page'); } },
+  put() { this.save(); }, del() { this.save(); }
+};
+function cloud(col) {
+  const chain = {};
+  const run = (id, f) => chain[id] = (chain[id] || Promise.resolve()).then(async () => {
+    try { await f(); }
+    catch (e) {
+      if (e?.code === 'unavailable') { await new Promise(r => setTimeout(r, 600 + Math.random() * 600)); try { return await f(); } catch {} }
+      toast('That change didn’t save. Check your connection and try again');
+    }
+  });
+  return { put: (id, t) => run(id, () => col.doc(id).set(t)), del: id => run(id, () => col.doc(id).delete()) };
+}
+function useLocal(note) {
+  store = local; local.load(); ready = true; $('where').textContent = note; draw();
+  addEventListener('storage', e => { if (e.key === KEY) { local.load(); draw(); } });
+}
+async function connect() {
+  const here = 'Your list is saved in this browser.';
+  if (!window.claude?.use) return useLocal(here);
+  const slow = setTimeout(() => { $('left').textContent = 'Your list can’t be reached yet. Still trying'; }, 10000);
+  let db = null, id = null;
+  try { const [d, u] = await Promise.all([claude.use('db'), claude.use('user')]); db = d; id = await u?.id(); } catch {}
+  if (!db || !id) { clearTimeout(slow); return useLocal(here); }
+  const col = db.collection('data/users/' + id);
+  store = cloud(col);
+  col.onSnapshot(s => {
+    if (s.metadata.fromCache && s.empty) return;
+    if (!s.metadata.fromCache) clearTimeout(slow);
+    tasks = new Map(s.docs.map(d => [d.id, d.data()]));
+    ready = true; $('where').textContent = 'Your list is saved to your account. Only you can see it.'; draw();
+  }, () => { clearTimeout(slow); ready = false; $('go').disabled = true; $('left').textContent = 'Lost the connection to your list. Reopen the page to carry on'; });
+}
+
+/* ---------- changes ---------- */
+let undo = null, hide;
+function toast(text, back) {
+  $('msg').textContent = text; $('undo').hidden = !back; undo = back; $('toast').hidden = false;
+  clearTimeout(hide); hide = setTimeout(() => { $('toast').hidden = true; undo = null; }, 7000);
+}
+/* changes: [[id, task or null], ...]. Undo puts back exactly what was there. */
+function change(list, text) {
+  if (!ready) return;
+  const before = list.map(([id]) => [id, tasks.get(id) || null]);
+  const write = l => { for (const [id, t] of l) t ? tasks.set(id, t) : tasks.delete(id); draw(); for (const [id, t] of l) t ? store.put(id, t) : store.del(id); };
+  if (text) toast(text, () => write(before)); 
+  write(list);
+}
+function tick(id) {
+  const t = tasks.get(id); if (!t) return;
+  if (group(t) === 'done') change([[id, { ...t, done: '', due: t.repeat ? t.prev || t.due : t.due }]], 'Back on the list');
+  else if (t.repeat) { const due = next(t); change([[id, { ...t, prev: t.due, due, done: now() }]], 'Done. Back ' + (due === plus(now(), 1) ? 'tomorrow' : 'on ' + nice(due))); }
+  else change([[id, { ...t, done: now() }]], 'Done');
+}
+
+/* ---------- drawing ---------- */
+const rows = new Map(), bubs = new Map();
+function note(t, g) {
+  const r = { day: 'Every day', weekday: 'Weekdays', week: t.due && 'Every ' + fmt(t.due, { weekday: 'long' }), month: 'Every month' }[t.repeat];
+  const d = g === 'soon' ? nice(t.due) : g === 'today' && t.due < now() ? 'Waiting since ' + nice(t.due) : g === 'done' && t.repeat ? 'Back ' + nice(t.due).replace('Tomorrow', 'tomorrow') : '';
+  return [d, d && r ? r.toLowerCase().replace(/every (.)/, (m, c) => 'every ' + (t.repeat === 'week' ? c.toUpperCase() : c)) : r].filter(Boolean).join(', ');
+}
+function row(id) {
+  const li = document.createElement('li');
+  li.innerHTML = `<button type="button" class="tick" role="checkbox"><i>${TICK}</i></button><button type="button" class="open"><b></b><small></small></button>`;
+  li.firstChild.onclick = () => tick(id);
+  li.lastChild.onclick = () => openEdit(id);
+  return li;
+}
+function draw() {
+  $('go').disabled = !ready;
+  if (!ready) return;
+  const q = $('find').value.trim().toLowerCase(), g = { today: [], soon: [], some: [], done: [] };
+  const all = [...tasks].sort((a, b) => (a[1].made || 0) - (b[1].made || 0));
+  for (const [id, t] of all) g[group(t)].push([id, t]);
+  g.today.sort((a, b) => a[1].due < b[1].due ? -1 : a[1].due > b[1].due ? 1 : 0);
+  g.soon.sort((a, b) => a[1].due < b[1].due ? -1 : a[1].due > b[1].due ? 1 : 0);
+  g.done.sort((a, b) => a[1].done > b[1].done ? -1 : a[1].done < b[1].done ? 1 : 0);
+  let shown = 0;
+  for (const k in g) {
+    const ul = $('s-' + k).querySelector('ul'), list = g[k].filter(([, t]) => !q || t.text.toLowerCase().includes(q));
+    list.forEach(([id, t], i) => {
+      let li = rows.get(id); if (!li) rows.set(id, li = row(id));
+      li.className = k === 'done' ? 'done' : '';
+      li.firstChild.setAttribute('aria-checked', k === 'done'); li.firstChild.setAttribute('aria-label', t.text);
+      li.querySelector('b').textContent = t.text; li.querySelector('small').textContent = note(t, k);
+      li.lastChild.setAttribute('aria-label', 'Edit ' + t.text);
+      if (ul.children[i] !== li) { const f = li.contains(document.activeElement) && document.activeElement; ul.insertBefore(li, ul.children[i] || null); f && f.focus({ preventScroll: true }); }
+    });
+    while (ul.children.length > list.length) ul.lastChild.remove();
+    $('s-' + k).hidden = !list.length; shown += list.length;
+  }
+  for (const id of rows.keys()) if (!tasks.has(id)) rows.delete(id);
+  $('find').hidden = tasks.size < 8 && !q;
+  $('clear').hidden = !g.done.some(([, t]) => !t.repeat);
+  $('none').hidden = !!shown;
+  $('none').textContent = q ? 'No tasks match that search.' : 'Nothing here yet. Tasks stay on this list until you tick them off, and repeating ones come back by themselves.';
+  const n = g.today.length, fin = g.done.filter(([, t]) => t.done === now());
+  $('left').textContent = fmt(now(), { weekday: 'long', day: 'numeric', month: 'long' }) + (n ? `, ${n} ${n === 1 ? 'task' : 'tasks'} to go` : fin.length ? ', all done' : ', nothing due');
+  bubbles([...g.today, ...fin].sort((a, b) => a[0] < b[0] ? -1 : 1).slice(0, 40));
+}
+/* Today's tasks as bubbles: tap one to tick it. The list below does the same for keyboards and screen readers. */
+function bubbles(list) {
+  const W = $('field').clientWidth, H = $('field').clientHeight, put = [];
+  $('hint').hidden = !!list.length;
+  $('hint').textContent = tasks.size ? 'Nothing due today' : 'Add your first task and pop it when it’s done';
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const base = Math.min(H * .42, Math.sqrt(W * H * .5 / (Math.max(list.length, 1) * Math.PI)));
+  for (const [id, t] of list) {
+    let r = base * (.85 + rnd() * .25), x, y, tries = 0;
+    do { if (++tries % 60 === 0) r *= .94; x = r + rnd() * (W - 2 * r); y = r + rnd() * (H - 2 * r); } while (tries < 3000 && put.some(p => Math.hypot(p.x - x, p.y - y) < p.r + r + 4));
+    put.push({ x, y, r });
+    let b = bubs.get(id);
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.onclick = () => tick(id); bubs.set(id, b); $('field').append(b); }
+    const on = group(t) === 'done';
+    b.className = on ? 'on' : ''; b.style.width = b.style.height = 2 * r + 'px';
+    b.style.transform = `translate(${x - r}px,${y - r}px) scale(${on ? .72 : 1})`;
+    b.innerHTML = on ? TICK : '<span></span>';
+    if (!on && r > 36) b.firstChild.textContent = t.text;
+  }
+  const keep = new Set(list.map(l => l[0]));
+  for (const [id, b] of bubs) if (!keep.has(id)) { b.remove(); bubs.delete(id); }
+}
+
+/* ---------- controls ---------- */
+let editing = null;
+function openEdit(id) {
+  const t = tasks.get(id); if (!t) return;
+  editing = id; $('e-text').value = t.text; $('e-rep').value = t.repeat;
+  $('e-date').value = t.due; $('dlg').showModal();
+}
+$('e-rep').innerHTML = $('rep').innerHTML;
+$('when').onchange = () => { const p = $('when').value === 'pick'; $('date').hidden = !p; if (p && !$('date').value) $('date').value = now(); };
+$('add').onsubmit = e => {
+  e.preventDefault();
+  const text = $('text').value.trim(), w = $('when').value;
+  if (!text || !ready) return $('text').focus();
+  const due = w === 'some' ? '' : w === 'pick' ? $('date').value || now() : plus(now(), +w);
+  const t = { ...make(text, due, $('rep').value), done: '', prev: '', made: Date.now() };
+  const g = group(t);
+  $('add').reset(); $('date').value = ''; $('date').hidden = true; $('text').focus();
+  $('find').value = '';
+  change([[t.made.toString(36) + Math.random().toString(36).slice(2, 8), t]], 'Added to ' + { today: 'today', soon: 'coming up', some: 'someday' }[g]);
+};
+$('edit').onsubmit = e => {
+  e.preventDefault();
+  const t = tasks.get(editing), text = $('e-text').value.trim();
+  if (t && text) {
+    const due = $('e-date').value, rep = $('e-rep').value, m = { ...t, ...make(text, due, rep) };
+    if (due === t.due && rep === t.repeat) m.dom = t.dom;
+    else if (t.repeat || rep) { m.done = ''; m.prev = ''; }
+    change([[editing, m]], 'Saved');
+  }
+  $('dlg').close();
+};
+$('e-del').onclick = () => { change([[editing, null]], 'Deleted'); $('dlg').close(); };
+$('e-no').onclick = () => $('dlg').close();
+$('dlg').onclose = () => { editing = null; };
+$('undo').onclick = () => { const f = undo; $('toast').hidden = true; undo = null; f && f(); };
+$('clear').onclick = () => { const l = [...tasks].filter(([, t]) => !t.repeat && t.done).map(([id]) => [id, null]); change(l, `Cleared ${l.length} done`); };
+$('find').oninput = draw;
+
+let seen = now();
+const rollover = () => { if (seen !== now()) { seen = now(); draw(); } };
+setInterval(rollover, 30000); document.addEventListener('visibilitychange', rollover);
+let wide = 0;
+const ro = new ResizeObserver(() => { const w = $('field').clientWidth; if (w !== wide) { wide = w; draw(); } });
+ro.observe($('field'));
+
+/* Keep half-typed text when a new version of the page loads. */
+const typed = ['text', 'when', 'date', 'rep'], hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ f: typed.map(i => $(i).value) }));
+const start = d => { d?.f?.forEach((v, i) => { $(typed[i]).value = v; }); $('date').hidden = $('when').value !== 'pick'; connect(); };
+hot?.ready ? hot.ready(start) : start(hot?.data);
+}
+</script>
+</body>
+</html>
